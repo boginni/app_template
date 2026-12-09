@@ -119,6 +119,7 @@ Every screen must open from a URL alone, like a web app.
 - **Scoped containers:** a route group can own a `GetIt.asNewInstance()` container (`ui/shell/shell_dependencies.dart`) for things shared only within it. New contexts with shared state get `<context>_dependencies.dart` next to their routes file.
 - **Locator-resolved dependencies are positional, interface-typed params** in every layer: `ShortenUrlRepositoryImpl(i.get())`, `HomeController(AppDependencies.get(), AppDependencies.get(), store: store, ...)`. Everything the caller builds or chooses (stores, child controllers, `appController`, route params) is `required` named.
 - **Only routes use a service locator.** Exceptions: the containers' own registration and bootstrap in `main.dart`. Deeper dependencies are passed through constructors from the route.
+- **Defaults come through the constructor, not from statics.** A value a class uses that could ever vary (a timeout, a page size, a delay) is a constructor parameter with a default (`this.pageSize = 20`), not a `static const` read inside the class, so callers and tests can change it.
 
 ### Configuration
 - Compile-time only, via `Environment` (`lib/src/domain/environment.dart`, `String/bool.fromEnvironment`) fed by `--dart-define-from-file=.env`. New keys go in `.env` and `example.env`.
@@ -129,11 +130,35 @@ Every screen must open from a URL alone, like a web app.
 - Widget tests inject fake repositories and stores (`mocktail`); no real backend.
 - Visual checks may render scratch goldens outside the repo; don't commit new goldens unasked.
 
+## Readability
+
+The most important rules in this file: code is read far more often than it is written.
+
+- **Names say what the thing is or does.** Variables, functions, classes, files, l10n keys: a reader should know the purpose from the name alone, without opening it. Never ambiguous, never abbreviated to save space; a long, exact name beats a short, vague one (`isLocationInAcceptedRange`, not `ok` or `geoFlag`). If a name needs a comment to explain it, rename it.
+- **Simple logic over clever logic.** Don't compress conditions into one dense expression that needs careful reading. Give each condition a named variable, then combine the names:
+  ```dart
+  // ✗
+  if (!(f && !(t < s || t > e)) != g) ...
+
+  // ✓
+  final isFormFilled = ...;
+  final isWithinAllowedHours = ...;
+  final isLocationInAcceptedRange = ...;
+  final canCheckout = isFormFilled && isWithinAllowedHours && isLocationInAcceptedRange;
+
+  if (canCheckout) {
+    checkout();
+    return;
+  }
+  ```
+- **Keep files short; delegate.** When a file grows, split it: page sections into `components/`, behaviour into controllers, I/O into datasources, per-item state into nested stores. Small single-purpose classes; split rather than grow. The folder tree should explain the feature before any file is opened.
+
 ## Code style
 
 - Follow `analysis_options.yaml` (relative imports, single quotes, trailing commas, `prefer_final_locals`, `unawaited_futures`, no `print`).
 - **No `///` doc comments or explanatory comments**, except for something truly non-obvious (a quirk, a measured threshold, a workaround).
-- Small single-purpose classes; split rather than grow. Prefer `const` constructors and immutable state.
+- Enum types end with `Enum` and live in a file named after them: `ColorModeEnum` in `color_mode_enum.dart` (values stay plain: `ColorModeEnum.dark`). Generated code is exempt.
+- Prefer `const` constructors and immutable state.
 
 ## Coupling and duplication
 
