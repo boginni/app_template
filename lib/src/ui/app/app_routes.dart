@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../history/history_route.dart';
-import '../shell/shell_routes.dart';
+import '../settings/settings_route.dart';
+import '../shell/shell_route.dart';
 import '../splash/splash_route.dart';
 
 class AppRoutes {
@@ -26,6 +27,9 @@ class AppRoutes {
         ),
         CustomGoRoute(
           config: HistoryRouteConfig(),
+        ),
+        CustomGoRoute(
+          config: SettingsRouteConfig(),
         ),
       ],
     );

@@ -13,18 +13,20 @@ Replace or delete it once your own features are in place.
 lib/
   main.dart
   src/
-    domain/      # entities, params, repository contracts, Environment
-    external/    # datasources, models, repository implementations, interceptors
+    domain/      # entities, params, repository contracts, EnvironmentSettings
+    external/    # datasources, models, factories, stores, repository implementations, interceptors
     ui/          # app shell, routes, pages, controllers/stores, components
 packages/
   app_assets/                # images and other assets + generated accessors
   app_design_system/         # shared widgets (atoms)
   app_l10n/                  # ARB files + generated localizations
-  custom_go_router/          # go_router wrapper
-  error_handler_with_result/ # Result / Failure types
 test/                        # unit and golden tests mirroring lib/src
 icons/                       # launcher icons for Android / iOS / Web
 ```
+
+`custom_go_router` (typed routes) and `error_handler_with_result` (`Result` / `Failure`)
+are shared with other projects, as are `feature_settings` and `feature_settings_components`: clone
+`feature_support_lib` and `feature_lib` next to this folder.
 
 ## Getting started
 
@@ -34,7 +36,7 @@ flutter run
 ```
 
 Runtime configuration is read with `String.fromEnvironment` in
-`lib/src/domain/environment.dart` (for example `--dart-define=BASE_URL=...`).
+`lib/src/domain/environment_settings.dart` (for example `--dart-define=BASE_URL=...`).
 `example.env` lists the expected keys.
 
 ### Tests

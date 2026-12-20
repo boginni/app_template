@@ -5,6 +5,7 @@ import 'package:app_l10n/app_l10n.dart';
 
 import '../../../domain/dto/entities/shortened_url_entity.dart';
 import '../../history/history_route.dart';
+import '../../settings/settings_route.dart';
 import '../components/home_header_component.dart';
 import '../components/shorten_history/shorten_history_empty_component.dart';
 import '../components/shorten_history/shorten_history_failure_component.dart';
@@ -46,25 +47,26 @@ class _HomePageState extends State<HomePage> {
 
   void onShortenUrl() {
     final isValid = store.formKey.currentState?.validate() ?? false;
+
     if (isValid) {
       controller.shortenUrl(store.urlController.text);
     }
   }
 
-  String? urlValidator(String? value) {
-    if (value?.isEmpty ?? true) {
+  String? urlValidator(String? typedUrl) {
+    if (typedUrl?.isEmpty ?? true) {
       return context.l10n.url_cannot_be_empty;
     }
 
     return null;
   }
 
-  String failureToString(Failure value) {
-    if (value is ClientServerFailure) {
+  String failureToString(Failure failure) {
+    if (failure is ClientServerFailure) {
       return context.l10n.sent_url_is_invalid;
     }
 
-    if (value is TimeoutFailure) {
+    if (failure is TimeoutFailure) {
       return context.l10n.server_response_took_too_long;
     }
 
@@ -98,6 +100,13 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.app_title),
+        actions: [
+          IconButton(
+            tooltip: context.l10n.settings,
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => context.pushRoute(SettingsRoute()),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         child: const Icon(Icons.history),
@@ -112,7 +121,7 @@ class _HomePageState extends State<HomePage> {
         ]),
         builder: (context, child) {
           return NestedScrollView(
-            headerSliverBuilder: (context, innerBoxIsScrolled) {
+            headerSliverBuilder: (context, isInnerBoxScrolled) {
               return [
                 SliverToBoxAdapter(
                   child: switch (store.state) {
@@ -138,6 +147,7 @@ class _HomePageState extends State<HomePage> {
                         validator: urlValidator,
                         failureErrorText: failureToString(failure),
                       ),
+                    HomeStoreInitialState() ||
                     HomeStoreSuccessState() => HomeHeaderComponent(
                       formKey: store.formKey,
                       urlController: store.urlController,
@@ -160,6 +170,7 @@ class _HomePageState extends State<HomePage> {
               ShortenHistoryStoreSuccessState(:final entities) =>
                 ShortenHistoryComponent(
                   entities: entities,
+                  faviconProxyUrl: controller.environment.faviconProxy,
                   onTap: onTapEntity,
                 ),
               ShortenHistoryStoreEmptyState() =>

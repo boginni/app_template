@@ -4,39 +4,39 @@ import 'package:mocktail/mocktail.dart';
 import 'package:app_template/src/domain/dto/entities/shortened_url_entity.dart';
 import 'package:app_template/src/domain/dto/params/shorten_url_params_entity.dart';
 import 'package:app_template/src/external/datasources/shorten_url_datasource.dart';
-import 'package:app_template/src/external/provider/shorten_url_history_provider.dart';
+import 'package:app_template/src/external/factories/shorten_url_json_factory.dart';
+import 'package:app_template/src/external/stores/shorten_url_history_store.dart';
 
 class MockDio extends Mock implements Dio {}
 
-class MockShortenUrlHistoryProvider extends Mock
-    implements ShortenUrlHistoryProvider {}
-
-class FakeShortenedUrlEntity extends Fake implements ShortenedUrlEntity {}
-
-class FakeGetShortenedUrlHistoryParamsEntity extends Fake
-    implements GetShortenedUrlHistoryParamsEntity {}
+ShortenedUrlEntity buildShortenedUrl(int id) {
+  return ShortenedUrlEntity(
+    id: id,
+    url: 'https://short.example/$id',
+    originalUrl: 'https://example.com/$id',
+  );
+}
 
 void main() {
   late MockDio mockDio;
-  late MockShortenUrlHistoryProvider mockStorageProvider;
+  late ShortenUrlHistoryStore historyStore;
   late ShortenUrlDatasource datasource;
 
   setUp(() {
     mockDio = MockDio();
-    mockStorageProvider = MockShortenUrlHistoryProvider();
-    datasource = ShortenUrlDatasource(mockDio, mockStorageProvider);
-  });
-
-  setUpAll(() {
-    registerFallbackValue(FakeGetShortenedUrlHistoryParamsEntity());
-    registerFallbackValue(FakeShortenedUrlEntity());
+    historyStore = ShortenUrlHistoryStore();
+    datasource = ShortenUrlDatasource(
+      mockDio,
+      historyStore,
+      const ShortenUrlJsonFactory(),
+    );
   });
 
   group('shortenUrl', () {
     test(
       'given valid params '
       'when shortenUrl is called '
-      'then returns shortened url entity',
+      'then returns shortened url entity and saves it in the history',
       () async {
         const tParams = ShortenUrlParamsEntity(url: 'https://example.com');
 
@@ -54,17 +54,15 @@ void main() {
         when(
           () => mockDio.post(any(), data: any(named: 'data')),
         ).thenAnswer((_) async => tResponse);
-        when(() => mockStorageProvider.save(any())).thenAnswer((_) async {});
 
         final result = await datasource.shortenUrl(tParams);
 
         expect(result, isA<ShortenedUrlEntity>());
         verify(
-          () => mockDio.post('/alias', data: any(named: 'data')),
+          () => mockDio.post('/alias', data: {'url': 'https://example.com'}),
         ).called(1);
-        verify(() => mockStorageProvider.save(any())).called(1);
         verifyNoMoreInteractions(mockDio);
-        verifyNoMoreInteractions(mockStorageProvider);
+        expect(historyStore.shortenedUrls, [result]);
       },
     );
 
@@ -88,7 +86,7 @@ void main() {
         verify(
           () => mockDio.post('/alias', data: any(named: 'data')),
         ).called(1);
-        verifyZeroInteractions(mockStorageProvider);
+        expect(historyStore.shortenedUrls, isEmpty);
       },
     );
   });
@@ -125,54 +123,51 @@ void main() {
 
   group('getShortenedUrlHistory', () {
     test(
-      'given params are provided '
+      'given urls were saved '
       'when getShortenedUrlHistory is called '
-      'then returns list of shortened url entities from storage',
+      'then returns the most recent first',
       () async {
-        const tParams = GetShortenedUrlHistoryParamsEntity();
+        historyStore.shortenedUrls.insertAll(0, [
+          buildShortenedUrl(2),
+          buildShortenedUrl(1),
+        ]);
 
-        final tList = [
-          const ShortenedUrlEntity(
-            url: 'https://test.com',
-            id: 1,
-            originalUrl: 'https://test.com',
-          ),
-        ];
+        final history = await datasource.getShortenedUrlHistory();
 
-        when(
-          () => mockStorageProvider.getHistory(any()),
-        ).thenAnswer((_) async => tList);
-
-        final result = await datasource.getShortenedUrlHistory(tParams);
-
-        expect(result, tList);
-        verify(() => mockStorageProvider.getHistory(tParams)).called(1);
-        verifyNoMoreInteractions(mockStorageProvider);
+        expect(history.map((shortenedUrl) => shortenedUrl.id), [2, 1]);
       },
     );
 
     test(
-      'given no params are provided '
+      'given more urls than the limit '
       'when getShortenedUrlHistory is called '
-      'then returns list using default params',
+      'then returns only up to the limit',
       () async {
-        final tList = [
-          const ShortenedUrlEntity(
-            url: 'https://test.com',
-            id: 1,
-            originalUrl: 'https://test.com',
-          ),
-        ];
+        historyStore.shortenedUrls.insertAll(0, [
+          buildShortenedUrl(3),
+          buildShortenedUrl(2),
+          buildShortenedUrl(1),
+        ]);
 
-        when(
-          () => mockStorageProvider.getHistory(any()),
-        ).thenAnswer((_) async => tList);
+        final history = await datasource.getShortenedUrlHistory(
+          const GetShortenedUrlHistoryParamsEntity(limit: 2),
+        );
 
-        final result = await datasource.getShortenedUrlHistory();
+        expect(history.map((shortenedUrl) => shortenedUrl.id), [3, 2]);
+      },
+    );
 
-        expect(result, tList);
-        verify(() => mockStorageProvider.getHistory(any())).called(1);
-        verifyNoMoreInteractions(mockStorageProvider);
+    test(
+      'given a history was returned '
+      'when the caller tries to change it '
+      'then the store keeps its own list',
+      () async {
+        historyStore.shortenedUrls.add(buildShortenedUrl(1));
+
+        final history = await datasource.getShortenedUrlHistory();
+
+        expect(history.clear, throwsUnsupportedError);
+        expect(historyStore.shortenedUrls, hasLength(1));
       },
     );
   });

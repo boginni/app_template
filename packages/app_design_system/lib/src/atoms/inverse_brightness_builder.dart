@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'theme_registry_widget.dart';
+
 class InverseBrightnessBuilder extends StatelessWidget {
   const InverseBrightnessBuilder({
     super.key,
@@ -15,49 +17,24 @@ class InverseBrightnessBuilder extends StatelessWidget {
     final theme = Theme.of(context);
     final currentBrightness = theme.brightness;
 
-    final registry = ThemeRegistry.of(context);
-
     final isLight = currentBrightness == Brightness.light;
 
-    final invertedTheme = reverseBrightness
-        ? (isLight ? registry.darkTheme : registry.lightTheme)
-        : theme;
+    final oppositeTheme = isLight
+        ? ThemeRegistryWidget.darkThemeOf(context)
+        : ThemeRegistryWidget.lightThemeOf(context);
+
+    final invertedTheme = reverseBrightness ? oppositeTheme : theme;
 
     return Theme(
       data: invertedTheme,
       child: Builder(
-        builder: (context) => builder(
-          context,
-          invertedTheme,
-        ),
+        builder: (context) {
+          return builder(
+            context,
+            invertedTheme,
+          );
+        },
       ),
     );
-  }
-}
-
-class ThemeRegistry extends InheritedWidget {
-  final ThemeData lightTheme;
-  final ThemeData darkTheme;
-
-  const ThemeRegistry({
-    super.key,
-    required this.lightTheme,
-    required this.darkTheme,
-    required super.child,
-  });
-
-  static ThemeRegistry of(BuildContext context) {
-    final result = context.dependOnInheritedWidgetOfExactType<ThemeRegistry>();
-    assert(
-      result != null,
-      'No ThemeRegistry found in context. Wrap your app in one.',
-    );
-    return result!;
-  }
-
-  @override
-  bool updateShouldNotify(ThemeRegistry oldWidget) {
-    return lightTheme != oldWidget.lightTheme ||
-        darkTheme != oldWidget.darkTheme;
   }
 }

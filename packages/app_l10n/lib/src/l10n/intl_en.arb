@@ -10,7 +10,17 @@
     "app_title": "App Template",
     "empty": "Empty",
     "url": "Url",
+    "https": "https://",
     "loading": "Loading",
     "end_of_history": "End of history",
-    "showing_x_history": "{count, plural, =0{Empty history} =1{one item in the history} other{showing {count} items in History}}"
+    "showing_x_history": "{count, plural, =0{Empty history} =1{one item in the history} other{showing {count} items in History}}",
+    "settings": "Settings",
+    "appearance": "Appearance",
+    "theme": "Theme",
+    "system_theme": "System",
+    "light_theme": "Light",
+    "dark_theme": "Dark",
+    "language": "Language",
+    "system_language": "System language",
+    "could_not_load_or_save_settings": "Could not load or save the settings"
 }

@@ -9,8 +9,8 @@ class ShortenHistoryStore extends ChangeNotifier
 
   ShortenHistoryStoreState get state => _state;
 
-  set state(ShortenHistoryStoreState value) {
-    _state = value;
+  set state(ShortenHistoryStoreState newState) {
+    _state = newState;
     notifyListeners();
   }
 

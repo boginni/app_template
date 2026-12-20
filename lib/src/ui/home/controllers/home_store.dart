@@ -8,12 +8,12 @@ class HomeStore extends ChangeNotifier
 
   final urlController = TextEditingController();
 
-  HomeStoreState _state = HomeStoreState.success();
+  HomeStoreState _state = HomeStoreState.initial();
 
   HomeStoreState get state => _state;
 
-  set state(HomeStoreState value) {
-    _state = value;
+  set state(HomeStoreState newState) {
+    _state = newState;
     notifyListeners();
   }
 
@@ -24,11 +24,17 @@ class HomeStore extends ChangeNotifier
 sealed class HomeStoreState {
   const HomeStoreState();
 
+  factory HomeStoreState.initial() = HomeStoreInitialState;
+
   factory HomeStoreState.loading() = HomeStoreLoadingState;
 
   factory HomeStoreState.failure(Failure failure) = HomeStoreFailureState;
 
   factory HomeStoreState.success() = HomeStoreSuccessState;
+}
+
+class HomeStoreInitialState extends HomeStoreState {
+  const HomeStoreInitialState();
 }
 
 class HomeStoreLoadingState extends HomeStoreState {

@@ -1,0 +1,5 @@
+import '../../domain/dto/entities/shortened_url_entity.dart';
+
+class ShortenUrlHistoryStore {
+  final shortenedUrls = <ShortenedUrlEntity>[];
+}
