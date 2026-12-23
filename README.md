@@ -26,7 +26,7 @@ icons/                       # launcher icons for Android / iOS / Web
 
 `custom_go_router` (typed routes) and `error_handler_with_result` (`Result` / `Failure`)
 are shared with other projects, as are `feature_settings` and `feature_settings_components`: clone
-`feature_support_lib` and `feature_lib` next to this folder.
+`support_lib` and `feature_lib` next to this folder.
 
 ## Getting started
 

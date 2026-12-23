@@ -1,6 +1,6 @@
 # architecture_lints: implementation notes (app_template)
 
-Checked against `feature_support_lib` at `8f8b434` on 2026-12-20.
+Checked against `support_lib` at `8f8b434` on 2026-12-20.
 
 ## Result
 
